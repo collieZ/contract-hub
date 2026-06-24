@@ -4,7 +4,7 @@
     "name": "dev-contract-hub",
     "currentStage": "P0",
     "status": "p0_in_progress",
-    "updatedAt": "2026-06-24T20:49:18+08:00",
+    "updatedAt": "2026-06-24T13:43:02.884Z",
     "activeExecutionPlan": "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md"
   },
   "sourceDocs": [
@@ -27,7 +27,8 @@
     "redis": "Prepare Redis Docker service and REDIS_URL in P0, but do not make P1 depend on Redis. Use Redis formally in P5 for notification queue and retry.",
     "p1Priority": "Default empty data, endpoint consumption status separation, task detail page, and status history are P1 priorities.",
     "skillFlow": "Skills must connect local .contracthub files, CLI commands, Hub state, AI change plans, and human-confirmed ack.",
-    "backendExtraction": "Build CLI static Java scanning first, then let AI synthesize output from static scan results plus actual project code context; OpenAPI is merged as an additional source."
+    "backendExtraction": "Build CLI static Java scanning first, then let AI synthesize output from static scan results plus actual project code context; OpenAPI is merged as an additional source.",
+    "prisma": "Use Prisma 7 with prisma.config.ts; generate client into apps/server/src/generated/prisma and keep generated client out of Git."
   },
   "executionRules": [
     "Before implementation, read project.activeExecutionPlan and execute tasks in that order.",
@@ -144,7 +145,7 @@
         {
           "id": "P0-2",
           "title": "Add Prisma schema and database module",
-          "status": "pending",
+          "status": "completed",
           "priority": "high",
           "dependsOn": [
             "P0-1"
@@ -153,23 +154,31 @@
             "create": [
               "apps/server/prisma/schema.prisma",
               "apps/server/src/modules/database/prisma.service.ts",
-              "apps/server/src/modules/database/database.module.ts"
+              "apps/server/src/modules/database/database.module.ts",
+              "apps/server/prisma.config.ts"
             ],
             "modify": [
-              "apps/server/package.json"
+              "apps/server/package.json",
+              "apps/server/src/modules/app.module.ts",
+              ".gitignore",
+              "docs/technical/README.md",
+              "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md"
             ]
           },
           "acceptance": [
             "Prisma migration creates core Contract Hub tables.",
             "PrismaService is injectable from NestJS modules.",
-            "pnpm verify passes."
+            "pnpm verify passes.",
+            "Prisma 7 config is documented and generated client is ignored by Git."
           ],
           "commands": [
             "pnpm --filter @dev-contract-hub/server add @prisma/client",
             "pnpm --filter @dev-contract-hub/server add -D prisma",
             "pnpm --filter @dev-contract-hub/server prisma migrate dev --name init_contract_hub",
             "pnpm verify"
-          ]
+          ],
+          "startedAt": "2026-06-24T13:03:22.371Z",
+          "completedAt": "2026-06-24T13:43:02.884Z"
         },
         {
           "id": "P0-3",

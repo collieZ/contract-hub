@@ -2,6 +2,7 @@ node_modules
 dist
 .turbo
 .env
+apps/server/src/generated/prisma
 .DS_Store
 data
 .contracthub/task.json

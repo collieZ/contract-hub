@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model CodeProject {
+  id          String          @id @default(cuid())
+  projectKey  String          @unique
+  name        String
+  projectType String
+  gitUrl      String?
+  description String?
+  apiDir      String?
+  typesDir    String?
+  viewsDir    String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  modules       ProjectModule[]
+  bindings      TaskProjectBinding[]
+  snapshots     ContractSnapshot[]
+  endpoints     ApiEndpoint[]
+  changes       ContractChange[]
+  notifications NotificationEvent[]
+}
+
+model ProjectModule {
+  id          String   @id @default(cuid())
+  projectId   String
+  moduleKey   String
+  name        String
+  moduleType  String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project CodeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, moduleKey])
+}
+
+model DevTask {
+  id              String   @id @default(cuid())
+  taskKey         String   @unique
+  title           String
+  description     String?
+  creatorName     String
+  status          String
+  statusUpdatedAt DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  bindings         TaskProjectBinding[]
+  snapshots        ContractSnapshot[]
+  changes          ContractChange[]
+  statusHistories  TaskStatusHistory[]
+  endpointHistories EndpointStatusHistory[]
+  acks             ConsumptionAck[]
+  notifications    NotificationEvent[]
+}
+
+model TaskProjectBinding {
+  id         String   @id @default(cuid())
+  taskId     String
+  projectId  String
+  branchName String?
+  moduleKey  String?
+  role       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  task    DevTask     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  project CodeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, projectId, branchName, role])
+}
+
+model ContractSnapshot {
+  id              String   @id @default(cuid())
+  projectId       String
+  taskId          String
+  branchName      String?
+  commitHash      String?
+  sourceType      String
+  syncStatus      String
+  snapshotVersion Int
+  payloadJson     Json
+  createdAt       DateTime @default(now())
+
+  project CodeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    DevTask     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  latestForEndpoints ApiEndpoint[]           @relation("LatestSnapshot")
+  endpointHistories  EndpointStatusHistory[]
+}
+
+model ApiEndpoint {
+  id                String   @id @default(cuid())
+  projectId         String
+  moduleKey         String?
+  method            String
+  path              String
+  summary           String?
+  description       String?
+  latestSnapshotId  String?
+  currentSyncStatus String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  project        CodeProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  latestSnapshot ContractSnapshot? @relation("LatestSnapshot", fields: [latestSnapshotId], references: [id], onDelete: SetNull)
+
+  fields            ApiSchemaField[]
+  changes           ContractChange[]
+  statusHistories   EndpointStatusHistory[]
+
+  @@unique([projectId, method, path])
+}
+
+model ApiSchemaField {
+  id             String   @id @default(cuid())
+  endpointId     String
+  schemaLocation String
+  fieldPath      String
+  fieldName      String
+  fieldType      String
+  required       Boolean  @default(false)
+  nullable       Boolean  @default(false)
+  description    String?
+  enumRef        String?
+  enumValuesJson Json?
+  source         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  endpoint ApiEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, schemaLocation, fieldPath])
+}
+
+model ContractChange {
+  id                  String   @id @default(cuid())
+  taskId              String
+  projectId           String
+  endpointId          String?
+  changeType          String
+  fieldPath           String?
+  beforeJson          Json?
+  afterJson           Json?
+  severity            String
+  consumptionRequired Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  task     DevTask      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  project  CodeProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  endpoint ApiEndpoint? @relation(fields: [endpointId], references: [id], onDelete: SetNull)
+}
+
+model TaskStatusHistory {
+  id         String   @id @default(cuid())
+  taskId     String
+  fromStatus String?
+  toStatus   String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  task DevTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model EndpointStatusHistory {
+  id         String   @id @default(cuid())
+  endpointId String
+  taskId     String?
+  fromStatus String?
+  toStatus   String
+  snapshotId String?
+  createdAt  DateTime @default(now())
+
+  endpoint ApiEndpoint       @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  task     DevTask?          @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  snapshot ContractSnapshot? @relation(fields: [snapshotId], references: [id], onDelete: SetNull)
+}
+
+model ConsumptionAck {
+  id                String   @id @default(cuid())
+  taskId            String
+  frontendProjectId String
+  ackStatus         String
+  ackSnapshotId     String?
+  ackNote           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  task DevTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, frontendProjectId])
+}
+
+model NotificationConfig {
+  id            String   @id @default(cuid())
+  scopeType     String
+  scopeId       String
+  channel       String
+  webhookUrl    String?
+  enabledEvents Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([scopeType, scopeId, channel])
+}
+
+model NotificationEvent {
+  id              String    @id @default(cuid())
+  taskId          String?
+  projectId       String?
+  eventType       String
+  channel         String
+  receiverSummary String?
+  messagePayload  Json
+  sendStatus      String
+  sentAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  task    DevTask?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  project CodeProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+}

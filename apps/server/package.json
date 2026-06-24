@@ -5,22 +5,27 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "tsup src/main.ts --format esm --platform node --out-dir dist",
+    "build": "prisma generate && tsup src/main.ts --format esm --platform node --out-dir dist",
     "start": "node dist/main.js",
-    "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "seed:demo": "tsx src/seed-demo.ts"
+    "lint": "prisma generate && tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "prisma generate && vitest run",
+    "seed:demo": "tsx src/seed-demo.ts",
+    "prisma": "prisma",
+    "prisma:generate": "prisma generate"
   },
   "dependencies": {
     "@dev-contract-hub/shared": "workspace:*",
     "@nestjs/common": "^11.1.27",
     "@nestjs/core": "^11.1.27",
     "@nestjs/platform-express": "^11.1.27",
+    "@prisma/client": "^7.8.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "dotenv": "^17.4.2",
+    "prisma": "^7.8.0",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0"
   }
