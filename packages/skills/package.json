@@ -1,0 +1,13 @@
+{
+  "name": "@dev-contract-hub/skills",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/validate-skills.mjs",
+    "dev": "node scripts/validate-skills.mjs",
+    "lint": "node scripts/validate-skills.mjs",
+    "typecheck": "node scripts/validate-skills.mjs",
+    "test": "node scripts/validate-skills.mjs"
+  }
+}

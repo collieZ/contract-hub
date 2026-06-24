@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: contract-hub-postgres
+    ports:
+      - "${POSTGRES_HOST_PORT:-15432}:5432"
+    environment:
+      POSTGRES_DB: contract_hub
+      POSTGRES_USER: contract_hub
+      POSTGRES_PASSWORD: contract_hub_dev
+    volumes:
+      - contract_hub_pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contract_hub -d contract_hub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: contract-hub-redis
+    ports:
+      - "${REDIS_HOST_PORT:-16379}:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - contract_hub_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  contract_hub_pg_data:
+  contract_hub_redis_data:

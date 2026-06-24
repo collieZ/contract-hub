@@ -1,0 +1,9 @@
+node_modules
+dist
+.turbo
+.env
+.DS_Store
+data
+.contracthub/task.json
+.contracthub/tasks
+.contracthub/archive

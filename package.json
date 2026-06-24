@@ -1,0 +1,29 @@
+{
+  "name": "dev-contract-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @dev-contract-hub/shared build && turbo dev --filter=@dev-contract-hub/server --filter=@dev-contract-hub/web",
+    "dev:server": "pnpm --filter @dev-contract-hub/server dev",
+    "dev:web": "pnpm --filter @dev-contract-hub/web dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "cli": "pnpm --filter @dev-contract-hub/cli exec contracthub",
+    "seed:demo": "pnpm --filter @dev-contract-hub/server seed:demo"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "prettier": "^3.7.4",
+    "turbo": "^2.6.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.0.15"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "taskId": "DT-1024",
+  "projectKey": "api-manager",
+  "branch": "feature/vehicle-list",
+  "source": {
+    "codeSummaryGeneratedBy": "demo"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/vehicle/page",
+      "summary": "车辆分页查询",
+      "responseFields": [
+        {
+          "path": "records[].plateNo",
+          "name": "plateNo",
+          "type": "string",
+          "description": "车牌号"
+        },
+        {
+          "path": "records[].roadName",
+          "name": "roadName",
+          "type": "string",
+          "description": "道路名称"
+        },
+        {
+          "path": "records[].status",
+          "name": "status",
+          "type": "number",
+          "description": "车辆状态",
+          "enumValues": ["1", "2"]
+        }
+      ]
+    }
+  ]
+}

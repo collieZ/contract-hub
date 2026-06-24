@@ -1,0 +1,13 @@
+{
+  "name": "@dev-contract-hub/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"console.log('shared config ready')\"",
+    "dev": "node -e \"console.log('shared config ready')\"",
+    "lint": "node -e \"console.log('shared config ready')\"",
+    "typecheck": "node -e \"console.log('shared config ready')\"",
+    "test": "node -e \"console.log('shared config ready')\""
+  }
+}

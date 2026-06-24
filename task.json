@@ -1,0 +1,601 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "dev-contract-hub",
+    "currentStage": "P0",
+    "status": "p0_in_progress",
+    "updatedAt": "2026-06-24T20:49:18+08:00",
+    "activeExecutionPlan": "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md"
+  },
+  "sourceDocs": [
+    "docs/product/00-product-overview.md",
+    "docs/product/02-positioning-and-principles.md",
+    "docs/product/04-core-concepts.md",
+    "docs/product/05-main-workflows.md",
+    "docs/product/06-mvp-scope.md",
+    "docs/product/08-cli-mcp-ai-collaboration.md",
+    "docs/product/12-status-and-local-files.md",
+    "docs/product/14-development-execution-plan.md",
+    "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md",
+    "docs/technical/09-data-model-draft.md",
+    "docs/technical/13-technology-selection.md",
+    "docs/technical/14-technical-architecture-design.md",
+    "docs/technical/16-local-ai-skill-integration.md"
+  ],
+  "confirmedDecisions": {
+    "storage": "P0 immediately migrates from JSON file storage to PostgreSQL.",
+    "redis": "Prepare Redis Docker service and REDIS_URL in P0, but do not make P1 depend on Redis. Use Redis formally in P5 for notification queue and retry.",
+    "p1Priority": "Default empty data, endpoint consumption status separation, task detail page, and status history are P1 priorities.",
+    "skillFlow": "Skills must connect local .contracthub files, CLI commands, Hub state, AI change plans, and human-confirmed ack.",
+    "backendExtraction": "Build CLI static Java scanning first, then let AI synthesize output from static scan results plus actual project code context; OpenAPI is merged as an additional source."
+  },
+  "executionRules": [
+    "Before implementation, read project.activeExecutionPlan and execute tasks in that order.",
+    "Do not implement work outside the active task unless the task.json status is updated first.",
+    "Do not add complex login, roles, or permissions in P0-P3.",
+    "Do not make CLI or MCP require login in the current plan.",
+    "Do not add Hub-specific markers to business Java or Vue code.",
+    "Keep repository boundaries: Controller calls service, service calls repository, repository owns persistence.",
+    "Run pnpm verify after each task implementation.",
+    "Run test-hub end-to-end smoke after each phase: backend sync -> frontend pull -> frontend ack.",
+    "Update this task.json status after each task is completed or blocked."
+  ],
+  "environment": {
+    "required": {
+      "node": ">=24",
+      "pnpm": ">=10",
+      "docker": "Docker Desktop or compatible Docker engine",
+      "dockerCompose": "Docker Compose v2"
+    },
+    "optional": {
+      "java": ">=17",
+      "maven": ">=3.9"
+    },
+    "services": {
+      "postgres": {
+        "stage": "P0",
+        "requiredFor": [
+          "P0",
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "image": "postgres:18",
+        "database": "contract_hub",
+        "user": "contract_hub",
+        "password": "contract_hub_dev",
+        "port": 15432,
+        "env": {
+          "POSTGRES_HOST_PORT": "15432",
+          "DATABASE_URL": "postgresql://contract_hub:contract_hub_dev@localhost:15432/contract_hub?schema=public"
+        },
+        "containerPort": 5432
+      },
+      "redis": {
+        "stage": "P0",
+        "requiredFor": [
+          "P5"
+        ],
+        "image": "redis:8",
+        "port": 16379,
+        "env": {
+          "REDIS_HOST_PORT": "16379",
+          "REDIS_URL": "redis://localhost:16379/0"
+        },
+        "note": "Prepare service in P0. Do not wire business logic to Redis until P5.",
+        "containerPort": 6379
+      },
+      "dingtalk": {
+        "stage": "P5",
+        "requiredFor": [
+          "P5"
+        ],
+        "env": {
+          "DINGTALK_WEBHOOK": "optional in local development"
+        }
+      }
+    }
+  },
+  "validationCommands": {
+    "install": "pnpm install",
+    "verify": "pnpm verify",
+    "hubHealth": "curl http://localhost:3301/api/health",
+    "dashboard": "curl http://localhost:3301/api/dashboard",
+    "testHubBackendSync": "cd /Users/colliezhou/zzw-code-test-factory/test-hub/hub-demo-backend && ./scripts/contracthub-backend-sync.sh DT-DEMO-001 feature/vehicle-page",
+    "testHubFrontendPull": "cd /Users/colliezhou/zzw-code-test-factory/test-hub/hub-demo-frontend && ./scripts/contracthub-frontend-pull.sh DT-DEMO-001 feature/vehicle-page",
+    "testHubFrontendAck": "cd /Users/colliezhou/zzw-code-test-factory/test-hub/hub-demo-frontend && ./scripts/contracthub-frontend-ack.sh DT-DEMO-001"
+  },
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Environment and PostgreSQL migration",
+      "status": "in_progress",
+      "goal": "Replace JSON file persistence with PostgreSQL and prepare Redis as an unused infrastructure service.",
+      "tasks": [
+        {
+          "id": "P0-1",
+          "title": "Add Docker Compose infrastructure",
+          "status": "completed",
+          "priority": "high",
+          "files": {
+            "create": [
+              ".env.example"
+            ],
+            "modify": [
+              "docker/docker-compose.yml",
+              "README.md",
+              "docs/technical/README.md"
+            ]
+          },
+          "acceptance": [
+            "docker compose up -d starts PostgreSQL and Redis.",
+            "docker compose ps shows both services running.",
+            ".env.example documents DATABASE_URL, REDIS_URL, and DINGTALK_WEBHOOK."
+          ],
+          "commands": [
+            "docker compose up -d",
+            "docker compose ps",
+            "pnpm verify"
+          ],
+          "completedAt": "2026-06-24T20:49:18+08:00"
+        },
+        {
+          "id": "P0-2",
+          "title": "Add Prisma schema and database module",
+          "status": "pending",
+          "priority": "high",
+          "dependsOn": [
+            "P0-1"
+          ],
+          "files": {
+            "create": [
+              "apps/server/prisma/schema.prisma",
+              "apps/server/src/modules/database/prisma.service.ts",
+              "apps/server/src/modules/database/database.module.ts"
+            ],
+            "modify": [
+              "apps/server/package.json"
+            ]
+          },
+          "acceptance": [
+            "Prisma migration creates core Contract Hub tables.",
+            "PrismaService is injectable from NestJS modules.",
+            "pnpm verify passes."
+          ],
+          "commands": [
+            "pnpm --filter @dev-contract-hub/server add @prisma/client",
+            "pnpm --filter @dev-contract-hub/server add -D prisma",
+            "pnpm --filter @dev-contract-hub/server prisma migrate dev --name init_contract_hub",
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P0-3",
+          "title": "Switch Hub repository to PostgreSQL",
+          "status": "pending",
+          "priority": "high",
+          "dependsOn": [
+            "P0-2"
+          ],
+          "files": {
+            "create": [
+              "apps/server/src/modules/hub.repository.test.ts"
+            ],
+            "modify": [
+              "apps/server/src/modules/hub.repository.ts",
+              "apps/server/src/modules/hub.service.ts",
+              "apps/server/src/modules/hub.service.test.ts"
+            ]
+          },
+          "acceptance": [
+            "No default dependency on apps/server/data/hub-state.json remains.",
+            "Fresh database dashboard counts are all 0.",
+            "Existing CLI sync, pull, and ack flows still work."
+          ],
+          "commands": [
+            "pnpm verify",
+            "npm run dev",
+            "curl http://localhost:3301/api/dashboard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "name": "v0.1.1 usability correction",
+      "status": "pending",
+      "goal": "Make the product understandable and usable after the basic flow is connected.",
+      "dependsOn": [
+        "P0"
+      ],
+      "tasks": [
+        {
+          "id": "P1-1",
+          "title": "Default empty data and reset command",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "create": [
+              "apps/server/src/reset-data.ts"
+            ],
+            "modify": [
+              "apps/server/src/seed-demo.ts",
+              "apps/server/package.json",
+              "package.json",
+              "README.md"
+            ]
+          },
+          "acceptance": [
+            "npm run dev starts with empty data by default.",
+            "pnpm seed:demo imports demo data only when explicitly executed.",
+            "pnpm data:reset clears local development data."
+          ],
+          "commands": [
+            "pnpm data:reset",
+            "npm run dev",
+            "curl http://localhost:3301/api/dashboard",
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P1-2",
+          "title": "Separate endpoint protocol status and consumption status",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "modify": [
+              "packages/shared/src/index.ts",
+              "apps/server/src/modules/hub.service.ts",
+              "apps/web/src/App.vue",
+              "apps/web/src/store.ts",
+              "docs/product/12-status-and-local-files.md"
+            ]
+          },
+          "acceptance": [
+            "Endpoint protocol status remains independent from frontend consumption status.",
+            "After ack, pending consumption count for the task is 0.",
+            "Web endpoint catalog shows both protocol status and consumption status."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P1-3",
+          "title": "Add task detail page",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "create": [
+              "apps/web/src/views/task/TaskDetail.vue",
+              "apps/web/src/router.ts"
+            ],
+            "modify": [
+              "apps/web/src/App.vue",
+              "apps/web/src/api.ts",
+              "apps/server/src/modules/hub.controller.ts",
+              "apps/server/src/modules/hub.service.ts"
+            ]
+          },
+          "acceptance": [
+            "Task detail API returns task, bindings, endpoints, changes, acks, and notifications.",
+            "Web task list can navigate to task detail.",
+            "Task detail page clearly shows backend sync and frontend ack status."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P1-4",
+          "title": "Record task and endpoint status history",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "modify": [
+              "apps/server/prisma/schema.prisma",
+              "apps/server/src/modules/hub.service.ts",
+              "apps/web/src/views/task/TaskDetail.vue",
+              "docs/product/diagrams/03-status-change-flow.md"
+            ]
+          },
+          "acceptance": [
+            "Task status changes are recorded in task_status_history.",
+            "Endpoint status changes are recorded in endpoint_status_history.",
+            "Task detail displays a status timeline."
+          ],
+          "commands": [
+            "pnpm --filter @dev-contract-hub/server prisma migrate dev --name add_status_history",
+            "pnpm verify"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "v0.2 local AI and Skill enhancement",
+      "status": "pending",
+      "goal": "Make AI operation deterministic through CLI, local files, change plans, and manual ack.",
+      "dependsOn": [
+        "P1"
+      ],
+      "tasks": [
+        {
+          "id": "P2-1",
+          "title": "Improve task helper skill and CLI task visibility",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "modify": [
+              "packages/skills/contracthub-task-helper/SKILL.md",
+              "packages/cli/src/index.ts",
+              "packages/cli/src/local-files.ts",
+              "docs/product/08-cli-mcp-ai-collaboration.md"
+            ]
+          },
+          "acceptance": [
+            "CLI can list tasks and show current task binding.",
+            "Skill requires AI to show project, branch, and task before binding.",
+            "AI does not silently overwrite task binding."
+          ],
+          "commands": [
+            "pnpm --filter @dev-contract-hub/cli test",
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P2-2",
+          "title": "Generate frontend change plan after pull",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "create": [
+              "packages/cli/src/change-plan.ts"
+            ],
+            "modify": [
+              "packages/skills/contracthub-frontend-consume/SKILL.md",
+              "packages/cli/src/index.ts",
+              "docs/product/12-status-and-local-files.md"
+            ]
+          },
+          "acceptance": [
+            "contracthub pull generates frontend-change-plan.md.",
+            "Skill requires AI to explain the change plan before editing.",
+            "ack is still manual."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P2-3",
+          "title": "Generate backend contract summary before sync",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "create": [
+              "packages/cli/src/backend-summary.ts"
+            ],
+            "modify": [
+              "packages/skills/contracthub-backend-sync/SKILL.md",
+              "packages/cli/src/index.ts"
+            ]
+          },
+          "acceptance": [
+            "Backend sync flow creates backend-contract-summary.md.",
+            "Summary lists Controller, DTO, VO, and Enum sources.",
+            "Skill requires user confirmation before sync."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "v0.3 backend protocol extraction",
+      "status": "pending",
+      "goal": "Extract accurate backend contract facts from Spring Boot code before AI synthesis.",
+      "dependsOn": [
+        "P2"
+      ],
+      "tasks": [
+        {
+          "id": "P3-1",
+          "title": "Static Java DTO/VO/Enum scanner",
+          "status": "pending",
+          "priority": "high",
+          "files": {
+            "create": [
+              "packages/cli/src/java-summary.ts",
+              "packages/cli/src/java-summary.test.ts"
+            ],
+            "modify": [
+              "packages/cli/src/index.ts",
+              "packages/skills/contracthub-backend-sync/templates/sync-payload.schema.json",
+              "packages/skills/contracthub-backend-sync/SKILL.md"
+            ]
+          },
+          "acceptance": [
+            "contracthub summary:java scans Controller, DTO, VO, and Enum files.",
+            "java-summary.json contains factual field, type, annotation, and enum information.",
+            "No AI inference is mixed into java-summary.json."
+          ],
+          "commands": [
+            "pnpm --filter @dev-contract-hub/cli test",
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P3-2",
+          "title": "AI-assisted backend contract synthesis from static scan",
+          "status": "pending",
+          "priority": "high",
+          "dependsOn": [
+            "P3-1"
+          ],
+          "files": {
+            "create": [
+              "packages/cli/src/backend-contract-synthesis.ts",
+              "packages/cli/src/backend-contract-synthesis.test.ts"
+            ],
+            "modify": [
+              "packages/cli/src/index.ts",
+              "packages/skills/contracthub-backend-sync/SKILL.md"
+            ]
+          },
+          "acceptance": [
+            "summary:synthesize reads java-summary.json and produces sync-payload.json.",
+            "backend-contract-summary.md separates facts from AI suggestions.",
+            "User confirmation is required before contracthub sync."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P3-3",
+          "title": "Merge OpenAPI with Java static summary",
+          "status": "pending",
+          "priority": "medium",
+          "dependsOn": [
+            "P3-2"
+          ],
+          "files": {
+            "create": [
+              "packages/cli/src/openapi.test.ts"
+            ],
+            "modify": [
+              "packages/cli/src/openapi.ts",
+              "packages/cli/src/backend-contract-synthesis.ts"
+            ]
+          },
+          "acceptance": [
+            "Springdoc OpenAPI paths, methods, schema refs, and enum values are parsed.",
+            "Java summary remains the preferred source for field facts.",
+            "OpenAPI supplies path, method, schema relation, and missing documentation."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "v0.4 endpoint catalog and change center",
+      "status": "pending",
+      "goal": "Turn Hub into a searchable endpoint asset center.",
+      "dependsOn": [
+        "P3"
+      ],
+      "tasks": [
+        {
+          "id": "P4-1",
+          "title": "Endpoint catalog search",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "create": [
+              "apps/web/src/views/catalog/EndpointCatalog.vue"
+            ],
+            "modify": [
+              "apps/server/src/modules/hub.controller.ts",
+              "apps/server/src/modules/hub.service.ts",
+              "apps/web/src/App.vue"
+            ]
+          },
+          "acceptance": [
+            "Users can search endpoints by project, branch, path, and field name.",
+            "Catalog supports endpoints not bound to a task."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P4-2",
+          "title": "Contract snapshot comparison",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "create": [
+              "apps/web/src/views/catalog/SnapshotCompare.vue"
+            ],
+            "modify": [
+              "apps/server/src/modules/hub.controller.ts",
+              "apps/server/src/modules/hub.service.ts"
+            ]
+          },
+          "acceptance": [
+            "Users can query endpoint snapshot history.",
+            "Users can compare two snapshots and see field changes."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "v0.5 notification and team pilot",
+      "status": "pending",
+      "goal": "Connect DingTalk notifications and run a real project pilot.",
+      "dependsOn": [
+        "P4"
+      ],
+      "tasks": [
+        {
+          "id": "P5-1",
+          "title": "Configure DingTalk notification",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "create": [
+              "apps/server/src/modules/notification.service.ts",
+              "apps/web/src/views/settings/NotificationSettings.vue"
+            ],
+            "modify": [
+              "apps/server/prisma/schema.prisma",
+              "apps/server/src/modules/hub.service.ts"
+            ]
+          },
+          "acceptance": [
+            "Project-level or task-level webhook can be configured.",
+            "Notification events are stored.",
+            "Failed notifications can be retried."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        },
+        {
+          "id": "P5-2",
+          "title": "Run real project pilot",
+          "status": "pending",
+          "priority": "medium",
+          "files": {
+            "create": [
+              "docs/product/15-pilot-checklist.md",
+              "docs/product/16-feedback-log-template.md"
+            ],
+            "modify": [
+              "README.md"
+            ]
+          },
+          "acceptance": [
+            "At least one real backend service and Vue page complete sync, pull, AI update, and ack.",
+            "Feedback log records status clarity, field accuracy, AI edit boundary, and notification usefulness."
+          ],
+          "commands": [
+            "pnpm verify"
+          ]
+        }
+      ]
+    }
+  ]
+}

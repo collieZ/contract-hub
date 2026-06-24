@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["taskId", "projectKey", "endpoints"],
+  "properties": {
+    "taskId": { "type": "string" },
+    "projectKey": { "type": "string" },
+    "branch": { "type": "string" },
+    "commitHash": { "type": "string" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "openapi": { "type": "string" },
+        "codeSummaryGeneratedBy": { "type": "string" }
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["method", "path"],
+        "properties": {
+          "method": { "type": "string" },
+          "path": { "type": "string" },
+          "summary": { "type": "string" },
+          "description": { "type": "string" },
+          "requestFields": { "type": "array" },
+          "responseFields": { "type": "array" }
+        }
+      }
+    }
+  }
+}
