@@ -32,7 +32,7 @@ packages/config：共享配置占位包
 
 ```bash
 pnpm install
-cp .env.example .env
+cp .env.development.example .env.development
 docker compose -f docker/docker-compose.yml up -d
 pnpm dev
 ```
@@ -46,7 +46,7 @@ pnpm dev
 启动基础设施：
 
 ```bash
-cp .env.example .env
+cp .env.development.example .env.development
 docker compose -f docker/docker-compose.yml up -d
 docker compose -f docker/docker-compose.yml ps
 ```
@@ -59,6 +59,35 @@ Redis：redis://localhost:16379/0
 
 默认宿主机端口使用 `15432` / `16379`，用于避开本机常见的 PostgreSQL / Redis 服务。需要调整时修改 `.env` 中的 `POSTGRES_HOST_PORT`、`REDIS_HOST_PORT`，并同步调整连接串。
 ```
+
+## 环境变量
+
+当前先提供开发和生产两组环境变量模板：
+
+```text
+.env.development.example
+.env.production.example
+```
+
+本地开发建议复制：
+
+```bash
+cp .env.development.example .env.development
+```
+
+服务端默认 `NODE_ENV=development`，启动时会按顺序读取：
+
+```text
+.env.development -> .env
+```
+
+生产环境设置 `NODE_ENV=production` 后，会按顺序读取：
+
+```text
+.env.production -> .env
+```
+
+如果部署平台或 shell 已经显式设置了同名环境变量，文件中的值不会覆盖它。生产环境不要提交真实密码、Webhook、数据库地址等敏感配置。
 
 演示数据需要手动导入：
 
@@ -90,7 +119,7 @@ pnpm verify
 
 ## 当前实现说明
 
-当前 PoC 代码仍保留 `apps/server` 文件存储实现，用于基础流程验证。P0 阶段的目标是切换到 PostgreSQL + Prisma，并让默认启动数据保持为空；`pnpm seed:demo` 只作为显式演示数据导入命令。
+当前 Hub 后端已接入 PostgreSQL + Prisma。默认启动不再依赖 `apps/server/data/hub-state.json`，本地演示数据仍通过 `pnpm seed:demo` 显式导入。
 
 ## 当前结论
 

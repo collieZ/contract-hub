@@ -61,6 +61,7 @@ model DevTask {
   endpointHistories EndpointStatusHistory[]
   acks             ConsumptionAck[]
   notifications    NotificationEvent[]
+  endpoints        ApiEndpoint[]
 }
 
 model TaskProjectBinding {
@@ -101,6 +102,7 @@ model ContractSnapshot {
 model ApiEndpoint {
   id                String   @id @default(cuid())
   projectId         String
+  taskId            String?
   moduleKey         String?
   method            String
   path              String
@@ -112,6 +114,7 @@ model ApiEndpoint {
   updatedAt         DateTime @updatedAt
 
   project        CodeProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task           DevTask?          @relation(fields: [taskId], references: [id], onDelete: SetNull)
   latestSnapshot ContractSnapshot? @relation("LatestSnapshot", fields: [latestSnapshotId], references: [id], onDelete: SetNull)
 
   fields            ApiSchemaField[]

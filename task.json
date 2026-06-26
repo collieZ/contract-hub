@@ -3,8 +3,8 @@
   "project": {
     "name": "dev-contract-hub",
     "currentStage": "P0",
-    "status": "p0_in_progress",
-    "updatedAt": "2026-06-24T13:43:02.884Z",
+    "status": "p0_completed",
+    "updatedAt": "2026-06-26T09:58:38.022Z",
     "activeExecutionPlan": "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md"
   },
   "sourceDocs": [
@@ -28,7 +28,8 @@
     "p1Priority": "Default empty data, endpoint consumption status separation, task detail page, and status history are P1 priorities.",
     "skillFlow": "Skills must connect local .contracthub files, CLI commands, Hub state, AI change plans, and human-confirmed ack.",
     "backendExtraction": "Build CLI static Java scanning first, then let AI synthesize output from static scan results plus actual project code context; OpenAPI is merged as an additional source.",
-    "prisma": "Use Prisma 7 with prisma.config.ts; generate client into apps/server/src/generated/prisma and keep generated client out of Git."
+    "prisma": "Use Prisma 7 with prisma.config.ts; generate client into apps/server/src/generated/prisma and keep generated client out of Git.",
+    "environmentVariables": "Support development and production env templates. Server defaults NODE_ENV to development, loads .env.${NODE_ENV} before .env, and never overrides existing process environment variables."
   },
   "executionRules": [
     "Before implementation, read project.activeExecutionPlan and execute tasks in that order.",
@@ -112,7 +113,7 @@
     {
       "id": "P0",
       "name": "Environment and PostgreSQL migration",
-      "status": "in_progress",
+      "status": "completed",
       "goal": "Replace JSON file persistence with PostgreSQL and prepare Redis as an unused infrastructure service.",
       "tasks": [
         {
@@ -183,33 +184,48 @@
         {
           "id": "P0-3",
           "title": "Switch Hub repository to PostgreSQL",
-          "status": "pending",
+          "status": "completed",
           "priority": "high",
           "dependsOn": [
             "P0-2"
           ],
           "files": {
             "create": [
-              "apps/server/src/modules/hub.repository.test.ts"
+              "apps/server/src/modules/hub.repository.test.ts",
+              "apps/server/src/config/env.ts",
+              ".env.development.example",
+              ".env.production.example"
             ],
             "modify": [
               "apps/server/src/modules/hub.repository.ts",
               "apps/server/src/modules/hub.service.ts",
-              "apps/server/src/modules/hub.service.test.ts"
+              "apps/server/src/modules/hub.service.test.ts",
+              "apps/server/prisma/schema.prisma",
+              "apps/server/package.json",
+              "apps/server/src/main.ts",
+              "apps/server/src/seed-demo.ts",
+              "README.md",
+              "docs/technical/README.md",
+              "docs/superpowers/plans/2026-06-24-contract-hub-p0-p1-implementation.md"
             ]
           },
           "acceptance": [
             "No default dependency on apps/server/data/hub-state.json remains.",
             "Fresh database dashboard counts are all 0.",
-            "Existing CLI sync, pull, and ack flows still work."
+            "Existing CLI sync, pull, and ack flows still work.",
+            "Server runtime supports development and production environment variable templates.",
+            "HubRepository reads and writes PostgreSQL instead of apps/server/data/hub-state.json."
           ],
           "commands": [
             "pnpm verify",
             "npm run dev",
             "curl http://localhost:3301/api/dashboard"
-          ]
+          ],
+          "startedAt": "2026-06-26T09:51:28.761Z",
+          "completedAt": "2026-06-26T09:58:38.022Z"
         }
-      ]
+      ],
+      "completedAt": "2026-06-26T09:58:38.022Z"
     },
     {
       "id": "P1",

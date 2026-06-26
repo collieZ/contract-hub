@@ -1,6 +1,9 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { loadServerEnv } from './config/env.js';
 import { AppModule } from './modules/app.module.js';
+
+loadServerEnv();
 
 const port = Number(process.env.PORT ?? 3301);
 

@@ -1,25 +1,41 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PrismaService } from './database/prisma.service.js';
 import { HubRepository } from './hub.repository.js';
 import { HubService } from './hub.service.js';
 
-let tempDir = '';
+const prisma = new PrismaService();
+
+async function resetDatabase() {
+  await prisma.notificationEvent.deleteMany();
+  await prisma.consumptionAck.deleteMany();
+  await prisma.contractChange.deleteMany();
+  await prisma.apiSchemaField.deleteMany();
+  await prisma.endpointStatusHistory.deleteMany();
+  await prisma.apiEndpoint.deleteMany();
+  await prisma.contractSnapshot.deleteMany();
+  await prisma.taskProjectBinding.deleteMany();
+  await prisma.taskStatusHistory.deleteMany();
+  await prisma.devTask.deleteMany();
+  await prisma.projectModule.deleteMany();
+  await prisma.codeProject.deleteMany();
+}
 
 describe('HubService', () => {
-  beforeEach(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), 'contract-hub-'));
-    process.env.CONTRACTHUB_DATA_FILE = join(tempDir, 'state.json');
+  beforeAll(async () => {
+    await prisma.$connect();
   });
 
-  afterEach(async () => {
-    await rm(tempDir, { recursive: true, force: true });
-    delete process.env.CONTRACTHUB_DATA_FILE;
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await resetDatabase();
+    await prisma.$disconnect();
   });
 
   it('creates task context from backend sync and frontend ack', async () => {
-    const service = new HubService(new HubRepository());
+    const service = new HubService(new HubRepository(prisma));
     await service.createProject({ projectKey: 'api-manager', name: 'api-manager', projectType: 'backend' });
     await service.createProject({ projectKey: 'cloudbase-platform', name: 'cloudbase-platform', projectType: 'frontend' });
     await service.createTask({ taskKey: 'DT-1', title: '字段联调', creatorName: 'creator' });

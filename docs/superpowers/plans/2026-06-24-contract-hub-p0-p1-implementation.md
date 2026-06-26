@@ -43,6 +43,10 @@ docker/docker-compose.yml
 .env.example
   Local environment variables for Hub development.
 
+.env.development.example
+.env.production.example
+  Environment-specific templates. Server runtime loads `.env.${NODE_ENV}` first, then `.env`.
+
 apps/server/prisma/schema.prisma
   Database schema and migrations.
 
@@ -326,9 +330,18 @@ Set `task.json` task `P0-2` status to `completed`.
 **Files:**
 
 - Create: `apps/server/src/modules/hub.repository.test.ts`
+- Create: `apps/server/src/config/env.ts`
+- Create: `.env.development.example`
+- Create: `.env.production.example`
 - Modify: `apps/server/src/modules/hub.repository.ts`
+- Modify: `apps/server/prisma/schema.prisma`
+- Modify: `apps/server/package.json`
+- Modify: `apps/server/src/main.ts`
+- Modify: `apps/server/src/seed-demo.ts`
 - Modify: `apps/server/src/modules/hub.service.ts`
 - Modify: `apps/server/src/modules/hub.service.test.ts`
+- Modify: `README.md`
+- Modify: `docs/technical/README.md`
 - Modify: `task.json`
 
 - [ ] **Step 1: Define repository behavior tests**
@@ -370,6 +383,15 @@ mutate loads current state, lets service mutate it, then persists the changed ag
 ```
 
 If this becomes too awkward during implementation, split repository into explicit methods, but keep controller and web API unchanged.
+
+For environment handling in this task:
+
+```text
+Default NODE_ENV is development.
+Development runtime loads .env.development, then .env.
+Production runtime loads .env.production, then .env.
+Existing shell, CI, or deployment environment variables must not be overwritten by dotenv files.
+```
 
 - [ ] **Step 4: Remove default JSON dependency**
 

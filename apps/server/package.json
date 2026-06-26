@@ -9,7 +9,7 @@
     "start": "node dist/main.js",
     "lint": "prisma generate && tsc --noEmit",
     "typecheck": "prisma generate && tsc --noEmit",
-    "test": "prisma generate && vitest run",
+    "test": "prisma generate && vitest run --fileParallelism=false",
     "seed:demo": "tsx src/seed-demo.ts",
     "prisma": "prisma",
     "prisma:generate": "prisma generate"
@@ -19,11 +19,14 @@
     "@nestjs/common": "^11.1.27",
     "@nestjs/core": "^11.1.27",
     "@nestjs/platform-express": "^11.1.27",
+    "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@types/pg": "^8.20.0",
     "dotenv": "^17.4.2",
     "prisma": "^7.8.0",
     "tsup": "^8.5.1",

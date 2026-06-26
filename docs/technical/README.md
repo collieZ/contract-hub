@@ -25,8 +25,27 @@ docker compose -f docker/docker-compose.yml ps
 ```text
 PostgreSQL：localhost:15432 / contract_hub
 Redis：localhost:16379
+```
 
 默认宿主机端口使用 `15432` / `16379`，避免和开发机已有的 PostgreSQL / Redis 冲突。需要改端口时调整 `.env` 中的 `POSTGRES_HOST_PORT`、`REDIS_HOST_PORT`，并同步修改连接串。
+
+## 环境变量分层
+
+当前先支持开发、生产两组环境变量模板：
+
+```text
+.env.development.example
+.env.production.example
+```
+
+服务端默认 `NODE_ENV=development`。运行时环境变量加载顺序：
+
+```text
+development: .env.development -> .env
+production:  .env.production  -> .env
+```
+
+加载策略是“不覆盖已存在环境变量”：如果 shell、CI 或部署平台已经设置了 `DATABASE_URL`、`PORT` 等变量，dotenv 文件不会覆盖它。
 
 ## P0 Prisma 数据库基础
 
@@ -45,4 +64,16 @@ pnpm --filter @dev-contract-hub/server prisma generate
 ```
 
 Prisma client 生成到 `apps/server/src/generated/prisma`，该目录不提交到 Git。server 包的 lint、typecheck、test、build 脚本会先执行 `prisma generate`，保证 clean clone 后校验命令可以自动生成 client。
+
+## P0 PostgreSQL 仓储
+
+P0-3 后，`HubRepository` 默认读写 PostgreSQL，不再创建或读取 `apps/server/data/hub-state.json`。
+
+当前为了减少 service/controller 改动，仓储仍暴露聚合接口：
+
+```ts
+read(): Promise<HubState>
+mutate<T>(mutator: (state: HubState) => T | Promise<T>): Promise<T>
 ```
+
+内部实现会把 PostgreSQL 表数据组装成 `HubState`，让现有 `HubService` 继续按聚合对象处理状态流转；写回时再把聚合状态持久化到 PostgreSQL。这个做法适合 P0 迁移期，后续数据量和查询需求上来后，可以逐步拆成更明确的 repository 方法。

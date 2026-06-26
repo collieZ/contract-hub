@@ -1,7 +1,14 @@
+import { loadServerEnv } from './config/env.js';
+import { PrismaService } from './modules/database/prisma.service.js';
 import { HubRepository } from './modules/hub.repository.js';
 import { HubService } from './modules/hub.service.js';
 
-const repository = new HubRepository();
+loadServerEnv();
+
+const prisma = new PrismaService();
+await prisma.$connect();
+
+const repository = new HubRepository(prisma);
 const service = new HubService(repository);
 
 await service.createProject({
@@ -49,3 +56,4 @@ await service.syncContract(
 );
 
 console.log('Demo data seeded.');
+await prisma.$disconnect();
